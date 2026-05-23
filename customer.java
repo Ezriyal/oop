@@ -1,53 +1,106 @@
 import java.util.ArrayList;
 import java.util.List;
 
-public class librarian extends user 
-{
-    private static List<librarian> allLibrarians = new ArrayList<>();
+public class customer extends user {
 
-    private static List<Book_Copy> pendingApprovalList = new ArrayList<>();
-    private static List<Book_Copy> loanedBookList = new ArrayList<>();
+    private List<loan> activeLoans;
+    private List<Book_Copy> reservations;
+    private boolean hasRestriction;
 
-    public librarian(String userID, String name, String email,
+    public customer(String userID, String name, String email,
                     String nationalID, String passwordHash) {
         super(userID, name, email, nationalID, passwordHash);
+        this.activeLoans    = new ArrayList<>();
+        this.reservations   = new ArrayList<>();
+        this.hasRestriction = false;
     }
 
-    public void addToPendingApproval(Book_Copy copy) {
-        pendingApprovalList.add(copy);
-    }
-
-    public void approveLoan(Book_Copy copy) {
-        if (copy.getStatus() == Book_Copy.Status.PENDING_APPROVAL) {
-            copy.approveLoan();
-            loanedBookList.add(copy);
-            pendingApprovalList.remove(copy);
-        } else {
-            System.out.println("Copy is not pending approval.");
+    // --- Actions ---
+    public void reserveBook(String ISBN) {
+        Book book = LibraryDatabase.getBook(ISBN);
+        if (book == null) {
+            System.out.println("Book not found.");
+            return;
         }
+        if (hasRestriction) {
+            System.out.println("Account has an active restriction.");
+            return;
+        }
+        Book_Copy copy = book.getAvailableCopy();
+        if (copy == null) return;
+        copy.reserve();
+        reservations.add(copy);
+        System.out.println(name + " reserved: " + book.getTitle());
     }
 
-    public void processReturn(Book_Copy copy) {
-        if (copy.getStatus() == Book_Copy.Status.LOANED) {
+    public void requestLoan(Book_Copy copy) {
+    if (reservations.contains(copy)) {
+        copy.requestLoan();
+        librarian.getPendingApprovalList().add(copy);
+        System.out.println(name + " requested loan for: " + copy.getBook().getTitle());
+    } else {
+        System.out.println("You have not reserved this copy.");
+    }
+}
+    public void returnBook(Book_Copy copy) {
+        if (activeLoans.removeIf(l -> l.getCopy() == copy)) {
             copy.returnCopy();
-            loanedBookList.remove(copy);
+            librarian.getLoanedBookList().remove(copy);
+            System.out.println(name + " returned: " + copy.getBook().getTitle());
         } else {
-            System.out.println("Copy is not currently loaned.");
+            System.out.println("This loan does not belong to you.");
         }
     }
 
-    // --- STATIC STORAGE ---
-    public static void addLibrarian(librarian l)                { allLibrarians.add(l); }
-    public static List<librarian> getAllLibrarians()             { return allLibrarians; }
-    public static void setAllLibrarians(List<librarian> list)   { allLibrarians = list; }
-    
-    public static List<Book_Copy> getPendingApprovalList() { return pendingApprovalList; }
-    public static List<Book_Copy> getLoanedBookList()      { return loanedBookList; }
+    public void addLoan(loan l) {
+        activeLoans.add(l);
+    }
+
+    // --- Search ---
+    public void searchByTitle(String title) {
+        boolean found = false;
+        for (Book b : LibraryDatabase.getAllBooks().values()) {
+            if (b.getTitle().toLowerCase().contains(title.toLowerCase())) {
+                System.out.println(b);
+                found = true;
+            }
+        }
+        if (!found) System.out.println("No books found with title: " + title);
+    }
+
+    public void searchByAuthor(String author) {
+        boolean found = false;
+        for (Book b : LibraryDatabase.getAllBooks().values()) {
+            if (b.getAuthor().toLowerCase().contains(author.toLowerCase())) {
+                System.out.println(b);
+                found = true;
+            }
+        }
+        if (!found) System.out.println("No books found by author: " + author);
+    }
+
+    public void searchByGenre(Book.Genre genre) {
+        boolean found = false;
+        for (Book b : LibraryDatabase.getAllBooks().values()) {
+            if (b.getGenre() == genre) {
+                System.out.println(b);
+                found = true;
+            }
+        }
+        if (!found) System.out.println("No books found in genre: " + genre.name());
+    }
+
+    // --- Getters & Setters ---
+    public boolean isHasRestriction()            { return hasRestriction; }
+    public void setHasRestriction(boolean value) { this.hasRestriction = value; }
+    public List<loan> getActiveLoans()           { return activeLoans; }
+    public List<Book_Copy> getReservations()     { return reservations; }
 
     @Override
     public void showDashboard() {
-        System.out.println("=== Librarian Dashboard: " + name + " ===");
-        System.out.println("Pending approvals: " + pendingApprovalList.size());
-        System.out.println("Currently loaned: " + loanedBookList.size());
-    }  
+        System.out.println("=== Customer Dashboard: " + name + " ===");
+        System.out.println("Active loans: "  + activeLoans.size());
+        System.out.println("Reservations: "  + reservations.size());
+        System.out.println("Restriction: "   + (hasRestriction ? "Yes" : "No"));
+    }
 }
