@@ -15,7 +15,6 @@ public class User_Storage extends Storage {
         List<customer> list = new ArrayList<>();
         for (String line : readLinesFrom(CUSTOMER_FILE)) {
             String[] p = line.split("\\|");
-            System.out.println("Reading line: " + line + " | parts: " + p.length); // debugging
             if (p.length < 6) continue;
             customer c = new customer(p[0], p[1], p[2], p[3], p[4]);
             c.setHasRestriction(Boolean.parseBoolean(p[5]));
