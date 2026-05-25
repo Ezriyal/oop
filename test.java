@@ -62,6 +62,8 @@ public class test {
 /* */
         new menu_login().run();
 
-
+        //standart bir durumda burda çalışmıyorlar ama ne olur ne olmaz
+        UserDatabase.saveAll();
+        LibraryDatabase.saveAll();
     }
 }
