@@ -6,7 +6,6 @@ public class Room {
     private String roomName;
     private List<Shelf> shelves;
 
-    private static List<Room> allRooms = new ArrayList<>();
 
     public Room(String roomID, String roomName) {
         this.roomID   = roomID;
@@ -14,16 +13,6 @@ public class Room {
         this.shelves  = new ArrayList<>();
     }
 
-    // --- Static list methods ---
-    public static void addRoom(Room r)              { allRooms.add(r); }
-    public static List<Room> getAllRooms()           { return allRooms; }
-    public static void setAllRooms(List<Room> list) { allRooms = list; }
-
-    public static Room findByID(String roomID) {
-        for (Room r : allRooms)
-            if (r.getRoomID().equals(roomID)) return r;
-        return null;
-    }
 
     // --- Shelf management ---
     public void addShelf(Shelf s)    { shelves.add(s); }
