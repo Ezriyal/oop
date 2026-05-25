@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class menu_manager extends menu {
@@ -103,9 +105,9 @@ public class menu_manager extends menu {
     }
 
     private void handleRestrictCustomer() {
-        Scanner sc = menu.getScanner();
-        System.out.print("Enter customer ID: ");
-        currentManager.restrictCustomer(sc.nextLine());
+        customer c = pickCustomer();
+        if (c == null) return;
+        currentManager.restrictCustomer(c.getUserID()); // or currentManager
     }
 
     private void handleLiftRestriction() {
@@ -114,9 +116,38 @@ public class menu_manager extends menu {
         currentManager.liftRestriction(sc.nextLine());
     }
 
+    private customer pickCustomer() {
+        List<customer> list = new ArrayList<>(UserDatabase.getAllCustomers().values());
+        if (list.isEmpty()) {
+            System.out.println("No customers found.");
+            return null;
+        }
+        System.out.println("Customers:");
+        for (int i = 0; i < list.size(); i++)
+            System.out.println(i + " - " + list.get(i).getUserID() 
+                + " | " + list.get(i).getName() 
+                + " | Restricted: " + list.get(i).isHasRestriction());
+        System.out.print("Pick a number (or -1 to cancel): ");
+        try {
+            int index = Integer.parseInt(menu.getScanner().nextLine());
+            if (index == -1) return null;
+            if (index < 0 || index >= list.size()) {
+                System.out.println("Invalid selection.");
+                return null;
+            }
+            return list.get(index);
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a valid number.");
+            return null;
+        }
+    }
     private void handleAddRoom() {
         Scanner sc = menu.getScanner();
         System.out.print("Room ID: ");   String roomID   = sc.nextLine();
+        if (LibraryDatabase.roomExists(roomID)) {
+            System.out.println("Room ID already exists.");
+            return;
+        }
         System.out.print("Room Name: "); String roomName = sc.nextLine();
         currentManager.addRoom(new Room(roomID, roomName));
     }
@@ -124,6 +155,10 @@ public class menu_manager extends menu {
     private void handleAddShelf() {
         Scanner sc = menu.getScanner();
         System.out.print("Shelf ID: ");         String shelfID = sc.nextLine();
+        if (LibraryDatabase.shelfExists(shelfID)) {
+            System.out.println("Shelf ID already exists.");
+            return;
+        }
         System.out.print("Room ID: ");          String roomID  = sc.nextLine();
         System.out.print("Rows: ");
         int rows;
