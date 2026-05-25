@@ -12,13 +12,15 @@ public class Loan_Storage extends Storage {
     protected String getFileName() { return FILE; }
 
     public void save(List<loan> loans) {
-        List<String> lines = new ArrayList<>();
-        for (loan l : loans)
-            lines.add(l.getLoanID() + "|" + l.getCopy().getCopyID() + "|"
-                + l.getBorrower().getUserID() + "|" + l.getLoanDate() + "|"
-                + l.getDueDate() + "|"
-                + (l.getReturnDate() != null ? l.getReturnDate() : "NONE") + "|"
-                + l.isReturned());
+    List<String> lines = new ArrayList<>();
+        for (loan l : loans) {
+            if (!l.isReturned()) // only save active loans
+                lines.add(l.getLoanID() + "|" + l.getCopy().getCopyID() + "|"
+                    + l.getBorrower().getUserID() + "|" + l.getLoanDate() + "|"
+                    + l.getDueDate() + "|"
+                    + (l.getReturnDate() != null ? l.getReturnDate() : "NONE") + "|"
+                    + l.isReturned());
+        }
         writeLines(lines);
     }
 
