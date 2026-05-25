@@ -34,46 +34,23 @@ public class librarian extends user {
         pendingApprovalList.add(copy);
     }
 
-  public void approveLoan(Book_Copy copy) {
+    public void approveLoan(Book_Copy copy) {
     if (copy.getStatus() == Book_Copy.Status.PENDING_APPROVAL) {
+        customer borrower = copy.getPendingBorrower();
+        if (borrower == null) {
+            System.out.println("Could not find borrower for this copy.");
+            return;
+        }
         copy.approveLoan();
+        copy.setPendingBorrower(null); // clear it
         loanedBookList.add(copy);
         pendingApprovalList.remove(copy);
 
-        // find which customer has this copy in their active loans
-        customer borrower = null;
-        for (customer c : UserDatabase.getAllCustomers().values()) {
-            for (loan l : c.getActiveLoans()) {
-                if (l.getCopy() == copy) {
-                    borrower = c;
-                    break;
-                }
-            }
-            if (borrower != null) break;
-        }
-
-        // if not found in activeLoans, check reservations
-        if (borrower == null) {
-            for (customer c : UserDatabase.getAllCustomers().values()) {
-                if (c.getReservations().contains(copy)) {
-                    borrower = c;
-                    break;
-                }
-            }
-        }
-
-        if (borrower != null) {
-            borrower.getReservations().remove(copy); // remove here instead
-            String loanID = "LN" + (LibraryDatabase.getAllLoans().size() + 1);
-            loan l = new loan(loanID, copy, borrower, LocalDate.now(), 14);
-            borrower.addLoan(l);
-            LibraryDatabase.addLoan(l);
-            System.out.println("Loan created: " + loanID + " for " + borrower.getName());
-        } 
-        else {
-            System.out.println("Could not find borrower for this copy.");
-        }
-
+        String loanID = LibraryDatabase.generateLoanID();
+        loan l = new loan(loanID, copy, borrower, LocalDate.now(), 14);
+        borrower.addLoan(l);
+        LibraryDatabase.addLoan(l);
+        System.out.println("Loan created: " + loanID + " for " + borrower.getName());
     } else {
         System.out.println("Copy is not pending approval.");
     }
@@ -81,13 +58,51 @@ public class librarian extends user {
 
     public void processReturn(Book_Copy copy) {
         if (copy.getStatus() == Book_Copy.Status.LOANED) {
-            copy.returnCopy();
-            loanedBookList.remove(copy);
+            loan activeLoan = null;
+            for (loan l : LibraryDatabase.getAllLoans().values()) {
+                if (l.getCopy() == copy && !l.isReturned()) {
+                    activeLoan = l;
+                    break;
+                }
+            }
+
+            if (activeLoan != null) {
+                customer borrower = activeLoan.getBorrower();
+                copy.returnCopy();
+                activeLoan.completeLoan();
+                LibraryDatabase.removeLoan(activeLoan.getLoanID());
+                loanedBookList.remove(copy);
+                borrower.getActiveLoans().remove(activeLoan);
+
+                // lift restriction if no more overdue loans
+                if (borrower.isHasRestriction() && !hasAnyOverdueLoans(borrower)) {
+                    borrower.setHasRestriction(false);
+                    System.out.println("Restriction lifted for " + borrower.getName());
+                }
+
+                // check reservation queue for this book
+                Reservation res = LibraryDatabase.getReservationByISBN(copy.getBook().getISBN());
+                if (res != null && !res.isEmpty()) {
+                    res.notifyNext(copy); // just notify, don't loan
+                } 
+                if (res != null && res.isEmpty()) {
+                    LibraryDatabase.removeReservation(res.getReservationID());
+                }
+
+                System.out.println("Return processed for: " + copy.getBook().getTitle());
+            }
         } else {
             System.out.println("Copy is not currently loaned.");
         }
     }
 
+    private boolean hasAnyOverdueLoans(customer c) {
+        for (loan l : LibraryDatabase.getAllLoans().values()) {
+            if (l.getBorrower() == c && l.isOverdue() && !l.isReturned())
+                return true;
+        }
+        return false;
+    }
     public void restrictCustomer(String customerID) {
         customer c = UserDatabase.getCustomer(customerID);
         if (c != null) {
