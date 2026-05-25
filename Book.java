@@ -21,9 +21,6 @@ public class Book {
     PHILOSOPHY,
     CHILDREN
 }
-    // shared list of all books, loaded once at startup
-    private static List<Book> allBooks = new ArrayList<>();
-
     public Book(String ISBN, String title, String author, Book.Genre genre,
                 String publisher, int publicationYear) {
         this.ISBN            = ISBN;
@@ -33,23 +30,6 @@ public class Book {
         this.publisher       = publisher;
         this.publicationYear = publicationYear;
         this.copies          = new ArrayList<>();
-    }
-
-    // --- Static list methods ---
-    public static void addBook(Book b)              { allBooks.add(b); }
-    public static List<Book> getAllBooks()           { return allBooks; }
-    public static void setAllBooks(List<Book> list) { allBooks = list; }
-
-    public static Book findByISBN(String ISBN) {
-        for (Book b : allBooks)
-            if (b.getISBN().equals(ISBN)) return b;
-        return null;
-    }
-
-    public static Book findByTitle(String title) {
-        for (Book b : allBooks)
-            if (b.getTitle().toLowerCase().contains(title.toLowerCase())) return b;
-        return null;
     }
 
     // --- Copy management ---
