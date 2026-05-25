@@ -1,71 +1,43 @@
-public class Book_Copy {
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 
-    public enum Status {
-        AVAILABLE,
-        RESERVED,
-        PENDING_APPROVAL,
-        LOANED
-    }
+public class Book_Copy_Storage extends Storage {
 
-    private String copyID;
-    private Book book;
-    private Status status;
-    private Shelf shelf;
-    private String barcodeNumber;
-
-    private customer pendingBorrower;
-
-    public Book_Copy(String copyID, Book book, Shelf shelf, String barcodeNumber) {
-        this.copyID        = copyID;
-        this.book          = book;
-        this.shelf         = shelf;
-        this.barcodeNumber = barcodeNumber;
-        this.status        = Status.AVAILABLE;
-    }
-
-    // --- State transitions ---
-    public void reserve() {
-        if (status == Status.AVAILABLE)
-            status = Status.RESERVED;
-        else
-            System.out.println("Copy is not available for reservation.");
-    }
-
-    public void requestLoan() {
-        if (status == Status.RESERVED)
-            status = Status.PENDING_APPROVAL;
-        else
-            System.out.println("Copy is not reserved.");
-    }
-
-    public void approveLoan() {
-        if (status == Status.PENDING_APPROVAL)
-            status = Status.LOANED;
-        else
-            System.out.println("Copy is not pending approval.");
-    }
-
-    public void returnCopy() {
-        if (status == Status.LOANED)
-            status = Status.AVAILABLE;
-        else
-            System.out.println("Copy is not currently loaned.");
-    }
-
-    // --- Getters ---
-    public String getCopyID()        { return copyID; }
-    public Book getBook()            { return book; }
-    public Status getStatus()        { return status; }
-    public Shelf getShelf()          { return shelf; }
-    public void setShelf(Shelf s)    { this.shelf = s; }
-    public customer getPendingBorrower()          { return pendingBorrower; }
-    public void setPendingBorrower(customer c)    { this.pendingBorrower = c; } 
-    public String getBarcodeNumber() { return barcodeNumber; }
+    private static final String FILE = "book_copies.txt";
 
     @Override
-    public String toString() {
-        return "Copy[" + copyID + "] of \"" + book.getTitle()
-               + "\" - Status: " + status
-               + " | Shelf: " + (shelf != null ? shelf.toString() : "Unassigned");
+    protected String getFileName() { return FILE; }
+
+    public void save(List<Book_Copy> copies) {
+        List<String> lines = new ArrayList<>();
+        for (Book_Copy c : copies)
+            lines.add(c.getCopyID() + "|" + c.getBook().getISBN() + "|"
+                + (c.getShelf() != null ? c.getShelf().getShelfID() : "NONE") + "|"
+                + c.getBarcodeNumber() + "|" + c.getStatus().name());
+        writeLines(lines);
+    }
+
+    public List<Book_Copy> load(HashMap<String, Book> books, HashMap<String, Shelf> shelves) {
+        List<Book_Copy> list = new ArrayList<>();
+        for (String line : readLines()) {
+            String[] p = line.split("\\|");
+            if (p.length < 5) continue;
+            Book book   = books.get(p[1]);
+            Shelf shelf = p[2].equals("NONE") ? null : shelves.get(p[2]);
+            if (book == null) continue;
+            Book_Copy copy = new Book_Copy(p[0], book, shelf, p[3]);
+            if (shelf != null) shelf.addCopy(copy);
+            switch (Book_Copy.Status.valueOf(p[4])) {
+                case RESERVED:         copy.reserve();                     break;
+                case PENDING_APPROVAL: copy.reserve(); copy.requestLoan(); break;
+                case LOANED:           copy.reserve(); copy.requestLoan();
+                                       copy.approveLoan();                 break;
+                default: break;
+            }
+            book.addCopy(copy);
+            list.add(copy);
+        }
+        return list;
     }
 }
