@@ -9,7 +9,6 @@ public class Shelf {
     private int capacityPerRow;
     private List<List<Book_Copy>> rows;
 
-    private static List<Shelf> allShelves = new ArrayList<>();
 
     public Shelf(String shelfID, Book.Genre category, Room room, int rowCount, int capacityPerRow) {
         this.shelfID        = shelfID;
@@ -22,22 +21,7 @@ public class Shelf {
             rows.add(new ArrayList<>());
     }
 
-    // --- Static list methods ---
-    public static void addShelf(Shelf s)                { allShelves.add(s); }
-    public static List<Shelf> getAllShelves()            { return allShelves; }
-    public static void setAllShelves(List<Shelf> list)  { allShelves = list; }
 
-    public static Shelf findByID(String shelfID) {
-        for (Shelf s : allShelves)
-            if (s.getShelfID().equals(shelfID)) return s;
-        return null;
-    }
-
-    public static Shelf findByCategory(Book.Genre category) {
-        for (Shelf s : allShelves)
-            if (s.getCategory() == category) return s;
-        return null;
-    }
 
     // --- Copy management ---
     public boolean addCopy(Book_Copy copy) {
