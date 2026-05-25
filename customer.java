@@ -4,44 +4,60 @@ import java.util.List;
 public class customer extends user {
 
     private List<loan> activeLoans;
-    private List<Book_Copy> reservations;
     private boolean hasRestriction;
 
     public customer(String userID, String name, String email,
                     String nationalID, String passwordHash) {
         super(userID, name, email, nationalID, passwordHash);
         this.activeLoans    = new ArrayList<>();
-        this.reservations   = new ArrayList<>();
         this.hasRestriction = false;
     }
 
     // --- Actions ---
-    public void reserveBook(String ISBN) {
+    public void requestBook(String ISBN) {
         Book book = LibraryDatabase.getBook(ISBN);
-        if (book == null) {
-            System.out.println("Book not found.");
+        if (book == null) { System.out.println("Book not found."); return; }
+        if (hasRestriction) { System.out.println("Account has an active restriction."); return; }
+
+        // check if this customer is already notified for this book
+        Reservation res = LibraryDatabase.getReservationByISBN(ISBN);
+        if (res != null && res.getNotifiedCustomer() == this) {
+            // try to claim it
+            Book_Copy copy = book.getAvailableCopy();
+            if (copy != null && res.claimBook(this, copy)) {
+                copy.setPendingBorrower(this);
+                copy.reserve();
+                copy.requestLoan();
+                librarian.getPendingApprovalList().add(copy);
+                System.out.println(name + " successfully claimed reserved book: " + book.getTitle());
+                if (res.isEmpty()) LibraryDatabase.removeReservation(res.getReservationID());
+            }
             return;
         }
-        if (hasRestriction) {
-            System.out.println("Account has an active restriction.");
-            return;
-        }
+
         Book_Copy copy = book.getAvailableCopy();
-        if (copy == null) return;
-        copy.reserve();
-        reservations.add(copy);
-        System.out.println(name + " reserved: " + book.getTitle());
+        if (copy != null) {
+            copy.setPendingBorrower(this);
+            copy.reserve();
+            copy.requestLoan();
+            librarian.getPendingApprovalList().add(copy);
+            System.out.println(name + " requested loan for: " + book.getTitle());
+        } else {
+            // no copy available — join queue
+            joinReservationQueue(book);
+        }
     }
 
-    public void requestLoan(Book_Copy copy) {
-    if (reservations.contains(copy)) {
-        copy.requestLoan();
-        librarian.getPendingApprovalList().add(copy);
-        System.out.println(name + " requested loan for: " + copy.getBook().getTitle());
-    } else {
-        System.out.println("You have not reserved this copy.");
+    private void joinReservationQueue(Book book) {
+        Reservation res = LibraryDatabase.getReservationByISBN(book.getISBN());
+        if (res == null) {
+            String resID = LibraryDatabase.generateReservationID(); // use this
+            res = new Reservation(resID, book);
+            LibraryDatabase.addReservation(res);
+        }
+        res.addToQueue(this);
     }
-}
+    
     public void returnBook(Book_Copy copy) {
         if (activeLoans.removeIf(l -> l.getCopy() == copy)) {
             copy.returnCopy();
@@ -94,13 +110,22 @@ public class customer extends user {
     public boolean isHasRestriction()            { return hasRestriction; }
     public void setHasRestriction(boolean value) { this.hasRestriction = value; }
     public List<loan> getActiveLoans()           { return activeLoans; }
-    public List<Book_Copy> getReservations()     { return reservations; }
 
     @Override
     public void showDashboard() {
         System.out.println("=== Customer Dashboard: " + name + " ===");
         System.out.println("Active loans: "  + activeLoans.size());
-        System.out.println("Reservations: "  + reservations.size());
         System.out.println("Restriction: "   + (hasRestriction ? "Yes" : "No"));
+
+        // show reservation notifications
+        boolean hasNotification = false;
+        for (Reservation r : LibraryDatabase.getAllReservations().values()) {
+            if (r.getNotifiedCustomer() == this) {
+                System.out.println("*** BOOK AVAILABLE: \"" + r.getBook().getTitle() 
+                    + "\" — loan it before " + r.getNotifiedDeadline() + "! ***");
+                hasNotification = true;
+            }
+        }
+        if (!hasNotification) System.out.println("No pending notifications.");
     }
 }
