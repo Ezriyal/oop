@@ -34,6 +34,12 @@ public class LibraryDatabase {
                 librarian.getPendingApprovalList().add(c);
             else if (c.getStatus() == Book_Copy.Status.LOANED)
                 librarian.getLoanedBookList().add(c);
+
+            if (c.getPendingBorrowerID() != null) {
+                customer borrower = UserDatabase.getAllCustomers().get(c.getPendingBorrowerID());
+                if (borrower != null) c.setPendingBorrower(borrower);
+                    c.setPendingBorrowerID(null); // clear temp field
+            }
         }
         for (loan l      : loanStorage.load(copies, UserDatabase.getAllCustomers()))
             loans.put(l.getLoanID(), l);
