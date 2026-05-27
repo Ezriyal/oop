@@ -14,29 +14,41 @@ public class customer extends user {
     }
 
     // --- Actions ---
-    public void requestBook(String ISBN) {
+   public void requestBook(String ISBN) {
         Book book = LibraryDatabase.getBook(ISBN);
         if (book == null) { System.out.println("Book not found."); return; }
         if (hasRestriction) { System.out.println("Account has an active restriction."); return; }
 
-        // check if this customer is already notified for this book
         Reservation res = LibraryDatabase.getReservationByISBN(ISBN);
-        if (res != null && res.getNotifiedCustomer() == this) {
-            // try to claim it
-            Book_Copy copy = book.getAvailableCopy();
-            if (copy != null && res.claimBook(this, copy)) {
-                copy.setPendingBorrower(this);
-                copy.reserve();
-                copy.requestLoan();
-                librarian.getPendingApprovalList().add(copy);
-                System.out.println(name + " successfully claimed reserved book: " + book.getTitle());
-                if (res.isEmpty()) LibraryDatabase.removeReservation(res.getReservationID());
+
+        // if there is a reservation queue for this book
+        if (res != null && !res.isEmpty()) {
+            // only the notified customer can loan it
+            if (res.getNotifiedCustomer() == this) {
+                Book_Copy copy = book.getAvailableCopy();
+                if (copy != null && res.claimBook(this, copy)) {
+                    copy.setPendingBorrower(this);
+                    copy.reserve();
+                    copy.requestLoan();
+                    librarian.getPendingApprovalList().add(copy);
+                    System.out.println(name + " successfully claimed reserved book: " + book.getTitle());
+                    if (res.isEmpty()) LibraryDatabase.removeReservation(res.getReservationID());
+                }
+            } else {
+                // check if this customer is already in the queue
+                if (res.getWaitingList().contains(this)) {
+                    System.out.println("You are already in the queue for: " + book.getTitle());
+                } else {
+                    // join the queue
+                    res.addToQueue(this);
+                }
             }
             return;
         }
 
         Book_Copy copy = book.getAvailableCopy();
         if (copy != null) {
+            // no reservation queue — free to loan
             copy.setPendingBorrower(this);
             copy.reserve();
             copy.requestLoan();
