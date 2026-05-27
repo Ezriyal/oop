@@ -11,38 +11,44 @@ public class menu_customer extends menu {
         menu_button_list = new menu_button[]{
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("1 - Search by Title"); }
+                public void display_menu_button() { System.out.print("1 - Explore Library"); }
+                @Override
+                public void change_to_menu() { handleExploreLibrary(); }
+            },
+            new menu_button() {
+                @Override
+                public void display_menu_button() { System.out.print("2 - Search by Title"); }
                 @Override
                 public void change_to_menu() { handleSearchByTitle(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("2 - Search by Author"); }
+                public void display_menu_button() { System.out.print("3 - Search by Author"); }
                 @Override
                 public void change_to_menu() { handleSearchByAuthor(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("3 - Search by Genre"); }
+                public void display_menu_button() { System.out.print("4 - Search by Genre"); }
                 @Override
                 public void change_to_menu() { handleSearchByGenre(); }
             },
             new menu_button() {
             @Override
-                public void display_menu_button() { System.out.print("4 - Request/Reserve a Book"); }
+                public void display_menu_button() { System.out.print("5 - Request/Reserve a Book"); }
                 @Override
                 public void change_to_menu() { handleRequestBook(); }
             },
 
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("5 - My Dashboard"); }
+                public void display_menu_button() { System.out.print("6 - My Dashboard"); }
                 @Override
                 public void change_to_menu() { currentCustomer.showDashboard(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("6 - Logout"); }
+                public void display_menu_button() { System.out.print("7 - Logout"); }
                 @Override
                 public void change_to_menu() {
                     System.out.println("Logged out.");
@@ -103,7 +109,7 @@ public class menu_customer extends menu {
         while (true) {
             display_menu();
             wait_for_input();
-            if (input.equals("6")) break; // logout
+            if (input.equals("7")) break; // logout
             change_menu(input);
         }
     }
