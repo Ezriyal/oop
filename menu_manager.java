@@ -13,55 +13,61 @@ public class menu_manager extends menu {
         menu_button_list = new menu_button[]{
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("1 - Add Librarian"); }
+                public void display_menu_button() { System.out.print("1 - Explore Library"); }
+                @Override
+                public void change_to_menu() { handleExploreLibrary(); }
+            },
+            new menu_button() {
+                @Override
+                public void display_menu_button() { System.out.print("2 - Add Librarian"); }
                 @Override
                 public void change_to_menu() { handleAddLibrarian(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("2 - Remove Librarian"); }
+                public void display_menu_button() { System.out.print("3 - Remove Librarian"); }
                 @Override
                 public void change_to_menu() { handleRemoveLibrarian(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("3 - Remove Customer"); }
+                public void display_menu_button() { System.out.print("4 - Remove Customer"); }
                 @Override
                 public void change_to_menu() { handleRemoveCustomer(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("4 - Restrict Customer"); }
+                public void display_menu_button() { System.out.print("5 - Restrict Customer"); }
                 @Override
                 public void change_to_menu() { handleRestrictCustomer(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("5 - Lift Restriction"); }
+                public void display_menu_button() { System.out.print("6 - Lift Restriction"); }
                 @Override
                 public void change_to_menu() { handleLiftRestriction(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("6 - Add Room"); }
+                public void display_menu_button() { System.out.print("7 - Add Room"); }
                 @Override
                 public void change_to_menu() { handleAddRoom(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("7 - Add Shelf"); }
+                public void display_menu_button() { System.out.print("8 - Add Shelf"); }
                 @Override
                 public void change_to_menu() { handleAddShelf(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("8 - My Dashboard"); }
+                public void display_menu_button() { System.out.print("9 - My Dashboard"); }
                 @Override
                 public void change_to_menu() { currentManager.showDashboard(); }
             },
             new menu_button() {
                 @Override
-                public void display_menu_button() { System.out.print("9 - Logout"); }
+                public void display_menu_button() { System.out.print("10 - Logout"); }
                 @Override
                 public void change_to_menu() { System.out.println("Logged out."); }
             }
@@ -198,7 +204,7 @@ public class menu_manager extends menu {
         while (true) {
             display_menu();
             wait_for_input();
-            if (input.equals("9")) break; // logout
+            if (input.equals("10")) break; // logout
             change_menu(input);
         }
     }
