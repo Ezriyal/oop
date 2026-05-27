@@ -107,6 +107,17 @@ public class LibraryDatabase {
         return "CP" + (max + 1);
     }   
 
+
+    public static String generateBarcode() {
+        int max = 0;
+        for (Book_Copy c : copies.values()) {
+            try {
+                int num = Integer.parseInt(c.getBarcodeNumber().substring(3)); // strip "BAR"
+                if (num > max) max = num;
+            } catch (NumberFormatException e) {}
+        }
+        return "BAR" + String.format("%03d", max + 1); // BAR001, BAR002 etc.
+    }
     public static String generateLoanID() {
         int max = 0;
         for (String id : loans.keySet()) {
@@ -157,11 +168,8 @@ public class LibraryDatabase {
         }
     }
     public static void checkReservationDeadlines() {
-        for (Reservation r : reservations.values()) {
-            // find an available copy of this book
-            Book_Copy availableCopy = r.getBook().getAvailableCopy();
-            r.checkDeadline(availableCopy);
-        }
+        for (Reservation r : reservations.values())
+            r.checkDeadline(); // no parameter
     }
-    
+        
 }
