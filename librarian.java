@@ -6,6 +6,14 @@ public class librarian extends user {
 
     private static List<Book_Copy> pendingApprovalList = new ArrayList<>();
     private static List<Book_Copy> loanedBookList      = new ArrayList<>();
+    
+    public enum PlacementMode {
+        AUTOMATIC,
+        //or
+        MANUAL
+    }
+    private static PlacementMode placementMode = PlacementMode.AUTOMATIC;
+    
 
     public librarian(String userID, String name, String email,
                      String nationalID, String passwordHash) {
@@ -25,10 +33,14 @@ public class librarian extends user {
 
     public void addBookCopy(Book_Copy copy) {
         LibraryDatabase.addCopy(copy);
-        BookPlacement.placeCopy(copy);
-        System.out.println("Copy " + copy.getCopyID() + " added and placed.");
+        if (placementMode == PlacementMode.AUTOMATIC) {
+            BookPlacement.placeCopy(copy);
+            System.out.println("Copy " + copy.getCopyID() + " added and placed automatically.");
+        } 
+        else {
+            System.out.println("Copy " + copy.getCopyID() + " added — place it manually.");
+        }
     }
-
     // --- Loan management ---
     public void addToPendingApproval(Book_Copy copy) {
         pendingApprovalList.add(copy);
@@ -79,16 +91,15 @@ public class librarian extends user {
                     borrower.setHasRestriction(false);
                     System.out.println("Restriction lifted for " + borrower.getName());
                 }
-
-                // check reservation queue for this book
+                
+                // check reservation queue
                 Reservation res = LibraryDatabase.getReservationByISBN(copy.getBook().getISBN());
-                if (res != null && !res.isEmpty()) {
-                    res.notifyNext(copy); // just notify, don't loan
-                } 
-                if (res != null && res.isEmpty()) {
-                    LibraryDatabase.removeReservation(res.getReservationID());
-                }
-
+                    if (res != null && !res.isEmpty()) {
+                        res.notifyNext(); // no parameter needed
+                    }
+                    if (res != null && res.isEmpty()) {
+                        LibraryDatabase.removeReservation(res.getReservationID());
+                    }
                 System.out.println("Return processed for: " + copy.getBook().getTitle());
             }
         } else {
@@ -116,6 +127,10 @@ public class librarian extends user {
     // --- Getters ---
     public static List<Book_Copy> getPendingApprovalList() { return pendingApprovalList; }
     public static List<Book_Copy> getLoanedBookList()      { return loanedBookList; }
+    public static PlacementMode getPlacementMode()              { return placementMode; }
+
+    // --- Setters ---
+    public static void setPlacementMode(PlacementMode mode)     { placementMode = mode; }
 
     @Override
     public void showDashboard() {
@@ -123,5 +138,6 @@ public class librarian extends user {
         System.out.println("Pending approvals: " + pendingApprovalList.size());
         System.out.println("Currently loaned: "  + loanedBookList.size());
         System.out.println("Total books: "        + LibraryDatabase.getAllBooks().size());
+        System.out.println("Placement mode: "     + placementMode.name());
     }
 }
