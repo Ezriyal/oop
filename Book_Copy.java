@@ -14,6 +14,8 @@ public class Book_Copy {
     private String barcodeNumber;
 
     private customer pendingBorrower;
+    private String pendingBorrowerID;
+
 
     public Book_Copy(String copyID, Book book, Shelf shelf, String barcodeNumber) {
         this.copyID        = copyID;
@@ -60,6 +62,8 @@ public class Book_Copy {
     public void setShelf(Shelf s)    { this.shelf = s; }
     public customer getPendingBorrower()          { return pendingBorrower; }
     public void setPendingBorrower(customer c)    { this.pendingBorrower = c; } 
+    public String getPendingBorrowerID()         { return pendingBorrowerID; }
+    public void setPendingBorrowerID(String id)  { this.pendingBorrowerID = id; }
     public String getBarcodeNumber() { return barcodeNumber; }
 
     @Override
