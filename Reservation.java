@@ -29,27 +29,25 @@ public class Reservation {
             + "\" — position: " + (waitingList.size() + (notifiedCustomer != null ? 1 : 0)));
     }
 
-    // call this when a copy becomes available
-    public void notifyNext(Book_Copy copy) {
-        if (notifiedCustomer != null) return; // someone already notified
+    public void notifyNext() {
+        if (notifiedCustomer != null)
+             return;
         customer next = waitingList.poll();
-        if (next == null) return;
+        if (next == null)
+             return;
         notifiedCustomer = next;
         notifiedDeadline = LocalDate.now().plusDays(2);
-        System.out.println("\"" + book.getTitle() + "\" is now available for " 
-            + next.getName() + "! You have until " + notifiedDeadline + " to loan it.");
+        System.out.println("\"" + book.getTitle() + "\" is now available for " + next.getName() + "! You have until " + notifiedDeadline + " to loan it.");
     }
-
     // call this at startup to check if deadline passed
-    public void checkDeadline(Book_Copy availableCopy) {
+    public void checkDeadline() {
         if (notifiedCustomer == null) return;
         if (LocalDate.now().isAfter(notifiedDeadline)) {
-            System.out.println(notifiedCustomer.getName() 
-                + " missed their deadline for \"" + book.getTitle() + "\" — removed from queue.");
+            System.out.println(notifiedCustomer.getName()
+                + " missed their deadline for \"" + book.getTitle() + "\" — removed.");
             notifiedCustomer = null;
             notifiedDeadline = null;
-            // notify next person
-            notifyNext(availableCopy);
+            notifyNext(); // no parameter
         }
     }
 
@@ -63,7 +61,7 @@ public class Reservation {
             System.out.println("Your deadline has passed.");
             notifiedCustomer = null;
             notifiedDeadline = null;
-            notifyNext(copy);
+            notifyNext();
             return false;
         }
         // success — clear notification
